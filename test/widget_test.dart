@@ -1,10 +1,16 @@
-import 'package:currency_tracker/main.dart' as app;
+import 'package:flutter/material.dart';
+import 'package:currency_tracker/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('shows the title', (tester) async {
-    app.main();
-    await tester.pump();
-    expect(find.text('Курсы валют'), findsOneWidget);
+  testWidgets('retry calls the loader', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: LoadError(retry: () => calls++)),
+      ),
+    );
+    await tester.tap(find.text('Повторить'));
+    expect(calls, 1);
   });
 }
