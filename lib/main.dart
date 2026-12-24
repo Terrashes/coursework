@@ -1,3 +1,5 @@
+import 'converter.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -90,6 +92,7 @@ class _HomeState extends State<Home> {
       onDestinationSelected: (index) => setState(() => tab = index),
       destinations: const [
         NavigationDestination(icon: Icon(Icons.show_chart), label: 'Курсы'),
+        NavigationDestination(icon: Icon(Icons.swap_horiz), label: 'Конвертер'),
         NavigationDestination(
           icon: Icon(Icons.star_outline),
           label: 'Избранное',
@@ -116,12 +119,19 @@ class _HomeState extends State<Home> {
               Expanded(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
-                  child: RatesList(
-                    key: ValueKey(tab),
-                    rates: rates,
-                    bloc: bloc,
-                    onlyFavorites: tab == 1,
-                  ),
+                  child: tab == 1
+                      ? Converter(
+                          rates,
+                          key: ValueKey(
+                            rates.items.map((item) => item.code).join(),
+                          ),
+                        )
+                      : RatesList(
+                          key: ValueKey(tab),
+                          rates: rates,
+                          bloc: bloc,
+                          onlyFavorites: tab == 2,
+                        ),
                 ),
               ),
             ],
