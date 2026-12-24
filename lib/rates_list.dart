@@ -1,3 +1,5 @@
+import 'details.dart';
+
 import 'package:flutter/material.dart';
 
 import 'rates.dart';
@@ -56,8 +58,9 @@ class _RatesListState extends State<RatesList> {
             ),
             FilledButton(
               onPressed: () {
-                if (form.currentState!.validate())
+                if (form.currentState!.validate()) {
                   Navigator.pop(context, input);
+                }
               },
               child: const Text('Сохранить'),
             ),
@@ -65,8 +68,9 @@ class _RatesListState extends State<RatesList> {
         );
       },
     );
-    if (value != null && mounted)
+    if (value != null && mounted) {
       await bloc.setTarget(item.code, value.isEmpty ? null : positive(value));
+    }
   }
 
   @override
@@ -142,6 +146,13 @@ class _RatesListState extends State<RatesList> {
                       item: item,
                       selected: bloc.favorites.contains(item.code),
                       toggle: () => bloc.toggle(item.code),
+                      open: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              Details(item, widget.rates.date, bloc.api),
+                        ),
+                      ),
                     ),
                     if (widget.onlyFavorites)
                       TextButton.icon(
@@ -170,15 +181,17 @@ class RateTile extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.toggle,
+    required this.open,
   });
   final Currency item;
   final bool selected;
-  final VoidCallback toggle;
+  final VoidCallback toggle, open;
   @override
   Widget build(BuildContext context) {
     final previous = item.previous;
     final change = previous == null ? null : item.rate - previous;
     return ListTile(
+      onTap: open,
       contentPadding: const EdgeInsets.only(left: 4, right: 16),
       leading: IconButton(
         tooltip: selected ? 'Убрать из избранного' : 'В избранное',
