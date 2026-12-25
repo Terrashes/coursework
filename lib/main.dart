@@ -1,3 +1,4 @@
+import 'load_error.dart';
 import 'converter.dart';
 
 import 'dart:async';
@@ -39,14 +40,16 @@ class Tracker extends StatelessWidget {
     home: FutureBuilder(
       future: storage,
       builder: (context, snapshot) {
-        if (snapshot.hasError)
+        if (snapshot.hasError) {
           return const Scaffold(
             body: Center(child: Text('Не удалось открыть хранилище')),
           );
-        if (!snapshot.hasData)
+        }
+        if (!snapshot.hasData) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
+        }
         return Home(storage: snapshot.data!, client: client);
       },
     ),
@@ -72,6 +75,7 @@ class _HomeState extends State<Home> {
     super.initState();
     bloc = RatesBloc(RatesApi(widget.client ?? http.Client(), widget.storage));
     subscription = bloc.alerts.listen((message) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
     });
@@ -107,8 +111,9 @@ class _HomeState extends State<Home> {
           final state = snapshot.requireData;
           final rates = state.rates;
           if (rates == null) {
-            if (state.loading)
+            if (state.loading) {
               return const Center(child: CircularProgressIndicator());
+            }
             return LoadError(retry: bloc.refresh, message: state.error);
           }
           return Column(
@@ -138,33 +143,6 @@ class _HomeState extends State<Home> {
           );
         },
       ),
-    ),
-  );
-}
-
-class LoadError extends StatelessWidget {
-  const LoadError({super.key, required this.retry, this.message});
-  final VoidCallback retry;
-  final String? message;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.cloud_off_outlined, size: 42),
-        const Text('Не удалось загрузить курсы'),
-        if (message != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              message!,
-              textAlign: TextAlign.center,
-              maxLines: 5,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        FilledButton(onPressed: retry, child: const Text('Повторить')),
-      ],
     ),
   );
 }

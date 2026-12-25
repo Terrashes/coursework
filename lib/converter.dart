@@ -70,7 +70,9 @@ class _ConverterState extends State<Converter> {
           child: IconButton.filled(
             tooltip: 'Поменять местами',
             onPressed: () => setState(() {
-              (from, to) = (to, from);
+              final oldFrom = from;
+              from = to;
+              to = oldFrom;
               turns += 0.5;
             }),
             icon: AnimatedRotation(

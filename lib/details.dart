@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'history.dart';
 import 'rates.dart';
 import 'rates_api.dart';
-import 'main.dart' show LoadError;
+import 'load_error.dart';
 
 class Details extends StatefulWidget {
   const Details(this.item, this.date, this.api, {super.key});

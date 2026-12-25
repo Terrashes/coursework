@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:currency_tracker/main.dart';
+import 'package:currency_tracker/load_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
