@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'rates.dart';
 
@@ -10,6 +12,25 @@ class Converter extends StatefulWidget {
 }
 
 class _ConverterState extends State<Converter> {
+  static const shareChannel = MethodChannel('currency_tracker/share');
+
+  Future<void> share(String text) async {
+    try {
+      await shareChannel.invokeMethod<void>('shareText', text);
+    } on PlatformException {
+      showShareError();
+    } on MissingPluginException {
+      showShareError();
+    }
+  }
+
+  void showShareError() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Не удалось открыть меню отправки')),
+    );
+  }
+
   late String from = widget.rates.items
       .firstWhere(
         (item) => item.code == 'USD',
@@ -112,6 +133,17 @@ class _ConverterState extends State<Converter> {
             ),
           ),
         ),
+        if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+          TextButton.icon(
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('Поделиться результатом'),
+            onPressed: result != null && result.isFinite
+                ? () => share(
+                    '${input.trim()} $from = ${result.toStringAsFixed(2)} $to\n'
+                    'Курс ЦБ РФ на ${dateLabel(widget.rates.date)}',
+                  )
+                : null,
+          ),
       ],
     );
   }
