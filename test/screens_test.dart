@@ -7,6 +7,7 @@ import 'package:currency_tracker/main.dart';
 import 'package:currency_tracker/rates.dart';
 import 'package:currency_tracker/rates_list.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -56,10 +57,58 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('0.03 USD'), findsOneWidget);
   });
+  const channel = MethodChannel('currency_tracker/share');
+  final shareButton = find.text('Поделиться результатом');
+
+  testWidgets('shares the conversion and the exchange rate date', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    MethodCall? sent;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      sent = call;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(page(Converter(rates)));
+    await tester.enterText(find.byType(TextFormField), '2,5');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(shareButton);
+    await tester.tap(shareButton);
+    await tester.pumpAndSettle();
+    expect(sent?.method, 'shareText');
+    expect(sent?.arguments, '2,5 USD = 200.00 RUB\nКурс ЦБ РФ на 25.12.2026');
+  });
+
+  testWidgets('shows an error when Android cannot open the chooser', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      throw PlatformException(code: 'NO_CHOOSER');
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(page(Converter(rates)));
+    await tester.enterText(find.byType(TextFormField), '1');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(shareButton);
+    await tester.tap(shareButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Не удалось открыть меню отправки'), findsOneWidget);
+  });
+
   testWidgets('invalid amount hides the conversion', (tester) async {
     await tester.pumpWidget(page(Converter(rates)));
     await tester.enterText(find.byType(TextFormField), '-2');
     await tester.pump();
+    expect(
+      tester
+          .widget<TextButton>(
+            find.widgetWithText(TextButton, 'Поделиться результатом'),
+          )
+          .onPressed,
+      isNull,
+    );
     expect(find.text('Введите неотрицательное число'), findsOneWidget);
   });
   testWidgets('chart selects an earlier point', (tester) async {
